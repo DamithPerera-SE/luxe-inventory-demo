@@ -1,0 +1,78 @@
+name: ci-cd-inventory-service
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  IMAGE: inventory-service
+  SONAR_TOKEN: ${{ secrets.SONAR_TOKEN }}
+
+jobs:
+  build-scan-deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+
+      - name: Build and unit tests
+        run: mvn -B verify
+
+      # Needs SONAR_TOKEN and SONAR_HOST_URL (or use SonarCloud). Skipped if no token.
+      - name: SonarQube analysis
+        if: env.SONAR_TOKEN != ''
+        run: >
+          mvn -B org.sonarsource.scanner.maven:sonar-maven-plugin:sonar
+          -Dsonar.host.url=${{ secrets.SONAR_HOST_URL }}
+          -Dsonar.qualitygate.wait=true
+
+      # A free NVD API key makes this much faster: https://nvd.nist.gov/developers/request-an-api-key
+      - name: OWASP Dependency-Check (fail on CVSS 7+)
+        run: >
+          mvn -B org.owasp:dependency-check-maven:10.0.4:check
+          -DfailBuildOnCVSS=7 -DnvdApiKey=${{ secrets.NVD_API_KEY }}
+
+      - name: Docker build
+        run: docker build -t $IMAGE:${{ github.sha }} .
+
+      - name: Trivy image scan (fail on HIGH/CRITICAL)
+        uses: aquasecurity/trivy-action@0.28.0
+        with:
+          image-ref: ${{ env.IMAGE }}:${{ github.sha }}
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+          ignore-unfixed: true
+
+      # ---- Deployment: only on main, only if you enabled it (repo variable DEPLOY=true) ----
+      - name: Azure login (OIDC, no stored password)
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
+        uses: azure/login@v2
+        with:
+          client-id: ${{ secrets.AZURE_CLIENT_ID }}
+          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
+          subscription-id: ${{ secrets.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Push image to Azure Container Registry
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
+        run: |
+          az acr login --name ${{ vars.ACR_NAME }}
+          docker tag $IMAGE:${{ github.sha }} ${{ vars.ACR_NAME }}.azurecr.io/$IMAGE:${{ github.sha }}
+          docker push ${{ vars.ACR_NAME }}.azurecr.io/$IMAGE:${{ github.sha }}
+
+      - name: Deploy new Container Apps revision
+        if: github.ref == 'refs/heads/main' && vars.DEPLOY == 'true'
+        run: |
+          az containerapp update -n inventory-service -g ${{ vars.RESOURCE_GROUP }} \
+            --image ${{ vars.ACR_NAME }}.azurecr.io/$IMAGE:${{ github.sha }} \
+            --revision-suffix r${{ github.run_number }}

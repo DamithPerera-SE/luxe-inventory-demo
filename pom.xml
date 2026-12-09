@@ -9,7 +9,7 @@
     <parent>
         <groupId>org.springframework.boot</groupId>
         <artifactId>spring-boot-starter-parent</artifactId>
-        <version>3.3.5</version>
+        <version>4.2.0</version>
         <relativePath/>
     </parent>
 
@@ -23,6 +23,7 @@
         <java.version>17</java.version>
         <sonar.projectKey>luxe-inventory-service</sonar.projectKey>
         <dependency-check.version>13.0.0</dependency-check.version>
+        <log4j2.version>2.25.4</log4j2.version>
     </properties>
 
     <dependencies>
@@ -57,27 +58,25 @@
                 <artifactId>spring-boot-maven-plugin</artifactId>
             </plugin>
 
-            <!-- OWASP Dependency-Check -->
+            <!-- OWASP Dependency Check -->
             <plugin>
                 <groupId>org.owasp</groupId>
                 <artifactId>dependency-check-maven</artifactId>
                 <version>${dependency-check.version}</version>
 
                 <configuration>
-                    <!-- Read NVD API key from GitHub Actions environment -->
-                    <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
+                    <nvdApiKeyEnvironmentVariable>
+                        NVD_API_KEY
+                    </nvdApiKeyEnvironmentVariable>
 
-                    <!-- NVD API retry settings -->
                     <nvdMaxRetryCount>20</nvdMaxRetryCount>
                     <nvdApiDelay>6000</nvdApiDelay>
 
-                    <!-- Generate security reports -->
                     <formats>
                         <format>HTML</format>
                         <format>JSON</format>
                     </formats>
 
-                    <!-- Do not hide scanner errors -->
                     <failOnError>true</failOnError>
                 </configuration>
 

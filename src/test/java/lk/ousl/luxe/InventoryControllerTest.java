@@ -12,7 +12,7 @@ class InventoryControllerTest {
         for (int i = 0; i < 5; i++) {
             assertEquals(200, c.reserve("sku-1002").getStatusCode().value());
         }
-        assertEquals(400, c.reserve("sku-1002").getStatusCode().value());
+        assertEquals(409, c.reserve("sku-1002").getStatusCode().value());
     }
 
     @Test

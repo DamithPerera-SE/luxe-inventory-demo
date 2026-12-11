@@ -1,4 +1,3 @@
-
 <?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
@@ -65,12 +64,10 @@
                 <version>${dependency-check.version}</version>
 
                 <configuration>
-                    <nvdApiKeyEnvironmentVariable>
-                        NVD_API_KEY
-                    </nvdApiKeyEnvironmentVariable>
-
+                    <nvdApiKeyEnvironmentVariable>NVD_API_KEY</nvdApiKeyEnvironmentVariable>
                     <nvdMaxRetryCount>20</nvdMaxRetryCount>
                     <nvdApiDelay>6000</nvdApiDelay>
+                    <failBuildOnCVSS>11</failBuildOnCVSS>
 
                     <formats>
                         <format>HTML</format>

@@ -32,8 +32,7 @@ public class InventoryController {
         if (qty == null) {
             return ResponseEntity.notFound().build();
         }
-        return ResponseEntity.ok(Map.of("id", id, "available", qty.get()));
-    }
+    
 
     /** Atomically reserves one unit; two shoppers can never get the last item. */
     @PostMapping("/{id}/reserve")
